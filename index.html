@@ -1,11 +1,135 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Panel de Control - Gestión de Dispositivos</title>
+    <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    
+    <div class="container">
+        <!-- Pantalla Principal -->
+        <div id="pantalla-principal">
+            <h1>Panel de Control - Gestión de Dispositivos</h1>
+            
+            <div class="grid-container">
+                <div class="cuadro camaras" onclick="mostrarPantalla('camaras')">
+                    <div class="icono">📷</div>
+                    <h2>Cámaras</h2>
+                    <p>Sistema de vigilancia y monitoreo</p>
+                </div>
+
+                <div class="cuadro impresoras" onclick="mostrarPantalla('impresoras')">
+                    <div class="icono">🖨️</div>
+                    <h2>Impresoras</h2>
+                    <p>Gestión de dispositivos de impresión</p>
+                </div>
+
+                <div class="cuadro empleados" onclick="mostrarPantalla('empleados')">
+                    <div class="icono">👥</div>
+                    <h2>Empleados</h2>
+                    <p>Administración del personal</p>
+                </div>
+
+                <div class="cuadro computadoras" onclick="mostrarPantalla('computadoras')">
+                    <div class="icono">💻</div>
+                    <h2>Computadoras</h2>
+                    <p>Control de equipos informáticos</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pantalla de Cámaras -->
+        <div id="pantalla-camaras" class="pantalla-datos">
+            <div class="nav-header">
+                <button class="btn-volver" onclick="volverPrincipal()">← Volver</button>
+                <h2 class="titulo-pantalla">
+                    <span class="icono">📷</span>
+                    Gestión de Cámaras
+                </h2>
+            </div>
+            <div id="contenido-camaras">
+                <p>Cargando datos...</p>
+            </div>
+        </div>
+
+        <!-- Pantalla de Impresoras -->
+        <div id="pantalla-impresoras" class="pantalla-datos">
+            <div class="nav-header">
+                <button class="btn-volver" onclick="volverPrincipal()">← Volver</button>
+                <h2 class="titulo-pantalla">
+                    <span class="icono">🖨️</span>
+                    Gestión de Impresoras
+                </h2>
+            </div>
+            <div id="contenido-impresoras">
+                <p>Cargando datos...</p>
+            </div>
+        </div>
+
+        <!-- Pantalla de Empleados -->
+        <div id="pantalla-empleados" class="pantalla-datos">
+            <div class="nav-header">
+                <button class="btn-volver" onclick="volverPrincipal()">← Volver</button>
+                <h2 class="titulo-pantalla">
+                    <span class="icono">👥</span>
+                    Gestión de Empleados
+                </h2>
+            </div>
+            <div id="contenido-empleados">
+                <p>Cargando datos...</p>
+            </div>
+        </div>
+
+        <!-- Pantalla de Computadoras -->
+        <div id="pantalla-computadoras" class="pantalla-datos">
+            <div class="nav-header">
+                <button class="btn-volver" onclick="volverPrincipal()">← Volver</button>
+                <h2 class="titulo-pantalla">
+                    <span class="icono">💻</span>
+                    Gestión de Computadoras
+                </h2>
+            </div>
+            <div id="contenido-computadoras">
+                <p>Cargando datos...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para formularios -->
+    <div id="modal-formulario" class="modal">
+        <div class="modal-contenido">
+            <div class="modal-header">
+                <h3 id="modal-titulo">Agregar Registro</h3>
+                <button class="btn-cerrar" onclick="cerrarModal()">×</button>
+            </div>
+            <form id="formulario-crud">
+                <div id="formulario-campos">
+                    <!-- Los campos se generan dinámicamente -->
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-cancelar" onclick="cerrarModal()">Cancelar</button>
+                    <button type="submit" class="btn-guardar">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de confirmación -->
+    <div id="modal-confirmacion" class="modal">
+        <div class="modal-contenido" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3>Confirmar Eliminación</h3>
+                <button class="btn-cerrar" onclick="cerrarModalConfirmacion()">×</button>
+            </div>
+            <p id="mensaje-confirmacion">¿Estás seguro de que deseas eliminar este registro?</p>
+            <div class="form-actions">
+                <button type="button" class="btn-cancelar" onclick="cerrarModalConfirmacion()">Cancelar</button>
+                <button type="button" class="btn-eliminar" onclick="confirmarEliminacion()">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
 </body>
 </html>
