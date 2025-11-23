@@ -9,15 +9,17 @@ $datos = json_decode(file_get_contents('php://input'), true);
 try {
     switch($accion) {
         case 'crear':
-            $sql = "INSERT INTO empleados (nombre, email, telefono) VALUES (?, ?, ?)";
+            $sql = "INSERT INTO empleados (nombre, email, telefono, departamento_id) VALUES (?, ?, ?, ?)";
             $stmt = $conexion->prepare($sql);
-            $stmt->bind_param("sss", $datos['nombre'], $datos['email'], $datos['telefono']);
+            $departamento_id = !empty($datos['departamento_id']) ? $datos['departamento_id'] : null;
+            $stmt->bind_param("sssi", $datos['nombre'], $datos['email'], $datos['telefono'], $departamento_id);
             break;
             
         case 'actualizar':
-            $sql = "UPDATE empleados SET nombre=?, email=?, telefono=? WHERE empleados_id=?";
+            $sql = "UPDATE empleados SET nombre=?, email=?, telefono=?, departamento_id=? WHERE empleados_id=?";
             $stmt = $conexion->prepare($sql);
-            $stmt->bind_param("sssi", $datos['nombre'], $datos['email'], $datos['telefono'], $datos['id']);
+            $departamento_id = !empty($datos['departamento_id']) ? $datos['departamento_id'] : null;
+            $stmt->bind_param("sssii", $datos['nombre'], $datos['email'], $datos['telefono'], $departamento_id, $datos['id']);
             break;
             
         case 'eliminar':

@@ -2,7 +2,7 @@
 include 'conexion.php';
 
 try {
-    $sql = "SELECT e.empleados_id as id, e.nombre, e.email, e.telefono, 
+    $sql = "SELECT e.empleados_id as id, e.nombre, e.email, e.telefono, e.departamento_id,
             COALESCE(d.nombre_departamento, 'Sin departamento') as departamento 
             FROM empleados e 
             LEFT JOIN departamentos d ON e.departamento_id = d.departamento_id 

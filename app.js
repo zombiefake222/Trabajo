@@ -86,6 +86,27 @@ async function abrirModalFormulario(tipo, registro) {
     try {
         const camposHTML = await generarCamposFormulario(tipo, registro);
         campos.innerHTML = camposHTML;
+        
+        // Si es edición y tiene grabadora, asegurarse de que esté seleccionada
+        if (registro && registro.Grabadora) {
+            const selectGrabadora = document.getElementById('Grabadora');
+            if (selectGrabadora) {
+                // Verificar si la grabadora existe en las opciones
+                let existe = false;
+                for (let option of selectGrabadora.options) {
+                    if (option.value === registro.Grabadora) {
+                        option.selected = true;
+                        existe = true;
+                        break;
+                    }
+                }
+                // Si no existe, agregarla como nueva opción
+                if (!existe && registro.Grabadora) {
+                    const newOption = new Option(registro.Grabadora, registro.Grabadora, true, true);
+                    selectGrabadora.add(newOption, 0);
+                }
+            }
+        }
     } catch (error) {
         console.error('Error generando formulario:', error);
         campos.innerHTML = '<p>Error al cargar el formulario</p>';
@@ -508,6 +529,7 @@ function crearVistaAgrupadaComputadoras(datos) {
         const computadorasDepartamento = agrupadas[departamentoId];
         const nombreDepartamento = computadorasDepartamento[0]?.nombre_departamento || 'Sin Departamento';
         
+       // En crearVistaAgrupadaComputadoras, modifica los encabezados:
         html += `
             <div class="acordeon-departamento">
                 <div class="acordeon-header" onclick="toggleAcordeonComputadora('${departamentoId}')">
@@ -611,32 +633,33 @@ function crearVistaAgrupadaCamaras(datos) {
     Object.keys(agrupadas).sort().forEach(grabadora => {
         const camarasGrabadora = agrupadas[grabadora];
         
-        html += `
-            <div class="acordeon-grabadora">
-                <div class="acordeon-header" onclick="toggleAcordeon('${grabadora}')">
-                    <div class="acordeon-titulo">
-                        <span class="icono-acordeon">🎥</span>
-                        <strong>${grabadora}</strong>
-                        <span class="contador-camaras">${camarasGrabadora.length} cámaras</span>
-                    </div>
-                    <span class="acordeon-icon">▼</span>
-                </div>
-                <div class="acordeon-contenido" id="acordeon-${grabadora}">
-                    <div class="tabla-mini">
-                        <table class="tabla-datos">
-                            <thead>
-                                <tr>
-                                    <th>Canal</th>
-                                    <th>IP</th>
-                                    <th>Etiqueta</th>
-                                    <th>Modelo</th>
-                                    <th>Tipo</th>
-                                    <th>MP</th>
-                                    <th>Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-        `;
+        // En crearVistaAgrupadaCamaras, modifica los encabezados:
+                html += `
+                    <div class="acordeon-grabadora">
+                        <div class="acordeon-header" onclick="toggleAcordeon('${grabadora}')">
+                            <div class="acordeon-titulo">
+                                <span class="icono-acordeon">🎥</span>
+                                <strong>${grabadora}</strong>
+                                <span class="contador-camaras">${camarasGrabadora.length} cámaras</span>
+                            </div>
+                            <span class="acordeon-icon">▼</span>
+                        </div>
+                        <div class="acordeon-contenido" id="acordeon-${grabadora}">
+                            <div class="tabla-mini">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>Canal</th>
+                                            <th>IP</th>
+                                            <th>Etiqueta</th>
+                                            <th>Modelo</th>
+                                            <th>Tipo</th>
+                                            <th>MP</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                `;
 
         camarasGrabadora.sort((a, b) => (a.CH || 0) - (b.CH || 0)).forEach(camara => {
             html += `
@@ -843,11 +866,15 @@ function cerrarTodosAcordeonesComputadoras() {
 }
 
 function crearTabla(tipo, datos) {
-      let html = '<table class="tabla-datos">';
+    let html = '<table class="tabla-datos">';
     
-    // Crear encabezados - excluir departamento para cámaras
+    // Crear encabezados - excluir IDs y columnas técnicas
     html += '<thead><tr>';
     for (let key in datos[0]) {
+        // No mostrar IDs en ninguna tabla
+        if (key === 'id' || key === 'empleados_id' || key === 'departamento_id' || key === 'empleado_asignado_id') {
+            continue;
+        }
         // No mostrar departamento para cámaras
         if (tipo === 'camaras' && (key === 'departamento' || key === 'nombre_departamento')) {
             continue;
@@ -862,6 +889,15 @@ function crearTabla(tipo, datos) {
     datos.forEach(fila => {
         html += '<tr>';
         for (let key in fila) {
+            // Omitir columnas ID y técnicas
+            if (key === 'id' || key === 'empleados_id' || key === 'departamento_id' || key === 'empleado_asignado_id') {
+                continue;
+            }
+            // No mostrar departamento para cámaras
+            if (tipo === 'camaras' && (key === 'departamento' || key === 'nombre_departamento')) {
+                continue;
+            }
+            
             let valor = fila[key];
             if (valor === null || valor === undefined || valor === '') {
                 valor = '<span style="color: #999;">-</span>';
@@ -871,7 +907,7 @@ function crearTabla(tipo, datos) {
             }
             html += `<td>${valor}</td>`;
         }
-        // Botones de acción
+        // Botones de acción (usan el ID internamente pero no lo muestran)
         html += `
             <td>
                 <div class="acciones-tabla">
@@ -895,6 +931,33 @@ function crearTabla(tipo, datos) {
     return html;
 }
 
+// Función para verificar IP duplicada en el frontend (opcional)
+async function verificarIpDuplicadaFrontend(tipo, ip, idExcluir = null) {
+    try {
+        const response = await fetch(`verificar_ip.php?tipo=${tipo}&ip=${ip}&excluir=${idExcluir || ''}`);
+        const resultado = await response.json();
+        return resultado.duplicada;
+    } catch (error) {
+        console.error('Error verificando IP:', error);
+        return false;
+    }
+}
+
+// Agrega esta función junto con las otras funciones de carga
+async function cargarGrabadoras() {
+    try {
+        const response = await fetch('get_grabadoras_lista.php');
+        if (!response.ok) {
+            throw new Error('Error al cargar grabadoras');
+        }
+        const data = await response.json();
+        return data;
+    } catch (error) {
+        console.error('Error cargando grabadoras:', error);
+        return [];
+    }
+}
+
 function formatearEncabezado(texto) {
     const reemplazos = {
         'ip': 'IP',
@@ -902,7 +965,8 @@ function formatearEncabezado(texto) {
         'ch': 'Canal',
         'id': 'ID',
         'nombre_departamento': 'Departamento',
-        'empleado_asignado': 'Empleado Asignado'
+        'empleado_asignado': 'Empleado Asignado',
+        'empleado_asignado_id': 'Empleado Asignado ID' // Por si acaso, aunque lo ocultaremos
     };
     
     let formateado = texto
@@ -942,6 +1006,27 @@ async function generarCamposFormulario(tipo, registro) {
     
     switch(tipo) {
         case 'camaras':
+            // Cargar grabadoras existentes y tipos
+            const [grabadoras, tiposCamara] = await Promise.all([
+                cargarGrabadoras(),
+                Promise.resolve(['Bala', 'Domo', 'Cubo', 'Ojo de pez', 'PTZ Mini']) // Tipos predefinidos
+            ]);
+
+            let opcionesGrabadoras = '<option value="">-- Seleccionar Grabadora --</option>';
+            let opcionesTipos = '';
+
+            // Generar opciones de grabadoras
+            grabadoras.forEach(grabadora => {
+                const selected = registro?.Grabadora === grabadora ? 'selected' : '';
+                opcionesGrabadoras += `<option value="${grabadora}" ${selected}>${grabadora}</option>`;
+            });
+
+            // Generar opciones de tipos
+            tiposCamara.forEach(tipo => {
+                const selected = registro?.Tipo === tipo ? 'selected' : '';
+                opcionesTipos += `<option value="${tipo}" ${selected}>${tipo}</option>`;
+            });
+
             campos = `
                 <div class="form-group">
                     <label for="ip">IP:</label>
@@ -949,7 +1034,14 @@ async function generarCamposFormulario(tipo, registro) {
                 </div>
                 <div class="form-group">
                     <label for="Grabadora">Grabadora:</label>
-                    <input type="text" id="Grabadora" name="Grabadora" class="form-control" value="${registro?.Grabadora || ''}">
+                    <select id="Grabadora" name="Grabadora" class="form-control">
+                        ${opcionesGrabadoras}
+                        <option value="-- Nueva Grabadora --">-- Nueva Grabadora --</option>
+                    </select>
+                </div>
+                <div class="form-group" id="nueva-grabadora-group" style="display: none;">
+                    <label for="nueva_grabadora">Nueva Grabadora:</label>
+                    <input type="text" id="nueva_grabadora" name="nueva_grabadora" class="form-control" placeholder="Escribe el nombre de la nueva grabadora">
                 </div>
                 <div class="form-group">
                     <label for="Etiqueta">Etiqueta:</label>
@@ -970,17 +1062,22 @@ async function generarCamposFormulario(tipo, registro) {
                 <div class="form-group">
                     <label for="Tipo">Tipo:</label>
                     <select id="Tipo" name="Tipo" class="form-control">
-                        <option value="Bala" ${registro?.Tipo === 'Bala' ? 'selected' : ''}>Bala</option>
-                        <option value="Domo" ${registro?.Tipo === 'Domo' ? 'selected' : ''}>Domo</option>
-                        <option value="Cubo" ${registro?.Tipo === 'Cubo' ? 'selected' : ''}>Cubo</option>
-                        <option value="Ojo de pez" ${registro?.Tipo === 'Ojo de pez' ? 'selected' : ''}>Ojo de pez</option>
-                        <option value="PTZ Mini" ${registro?.Tipo === 'PTZ Mini' ? 'selected' : ''}>PTZ Mini</option>
+                        <option value="">-- Seleccionar Tipo --</option>
+                        ${opcionesTipos}
                     </select>
                 </div>
             `;
-            break;
-            
+    break;  
         case 'empleados':
+            // Cargar departamentos para el dropdown
+            const departamentos = await cargarDepartamentos();
+            let opcionesDepartamentos = '<option value="">-- Sin departamento --</option>';
+            
+            departamentos.forEach(depto => {
+                const selected = registro?.departamento_id == depto.departamento_id ? 'selected' : '';
+                opcionesDepartamentos += `<option value="${depto.departamento_id}" ${selected}>${depto.nombre_departamento}</option>`;
+            });
+
             campos = `
                 <div class="form-group">
                     <label for="nombre">Nombre:</label>
@@ -994,10 +1091,25 @@ async function generarCamposFormulario(tipo, registro) {
                     <label for="telefono">Teléfono:</label>
                     <input type="text" id="telefono" name="telefono" class="form-control" value="${registro?.telefono || ''}">
                 </div>
+                <div class="form-group">
+                    <label for="departamento_id">Departamento:</label>
+                    <select id="departamento_id" name="departamento_id" class="form-control">
+                        ${opcionesDepartamentos}
+                    </select>
+                </div>
             `;
             break;
             
         case 'impresoras':
+            // Cargar departamentos para el dropdown
+            const deptosImpresoras = await cargarDepartamentos();
+            let opcionesDeptosImpresoras = '<option value="">-- Sin departamento --</option>';
+            
+            deptosImpresoras.forEach(depto => {
+                const selected = registro?.departamento_id == depto.departamento_id ? 'selected' : '';
+                opcionesDeptosImpresoras += `<option value="${depto.departamento_id}" ${selected}>${depto.nombre_departamento}</option>`;
+            });
+
             campos = `
                 <div class="form-group">
                     <label for="ip">IP:</label>
@@ -1007,27 +1119,33 @@ async function generarCamposFormulario(tipo, registro) {
                     <label for="modelo">Modelo:</label>
                     <input type="text" id="modelo" name="modelo" class="form-control" value="${registro?.modelo || ''}">
                 </div>
+                <div class="form-group">
+                    <label for="departamento_id">Departamento:</label>
+                    <select id="departamento_id" name="departamento_id" class="form-control">
+                        ${opcionesDeptosImpresoras}
+                    </select>
+                </div>
             `;
             break;
             
         case 'computadoras':
             // Cargar empleados y departamentos para los dropdowns
-            const [empleados, departamentos] = await Promise.all([
+            const [empleados, deptosComputadoras] = await Promise.all([
                 cargarEmpleados(),
                 cargarDepartamentos()
             ]);
             
             let opcionesEmpleados = '<option value="">-- Sin asignar --</option>';
-            let opcionesDepartamentos = '<option value="">-- Sin departamento --</option>';
+            let opcionesDeptosComputadoras = '<option value="">-- Sin departamento --</option>';
             
             empleados.forEach(empleado => {
                 const selected = registro?.empleado_asignado_id == empleado.id ? 'selected' : '';
                 opcionesEmpleados += `<option value="${empleado.id}" ${selected}>${empleado.nombre}</option>`;
             });
             
-            departamentos.forEach(depto => {
+            deptosComputadoras.forEach(depto => {
                 const selected = registro?.departamento_id == depto.departamento_id ? 'selected' : '';
-                opcionesDepartamentos += `<option value="${depto.departamento_id}" ${selected}>${depto.nombre_departamento}</option>`;
+                opcionesDeptosComputadoras += `<option value="${depto.departamento_id}" ${selected}>${depto.nombre_departamento}</option>`;
             });
             
             campos = `
@@ -1044,7 +1162,7 @@ async function generarCamposFormulario(tipo, registro) {
                 <div class="form-group">
                     <label for="departamento_id">Departamento:</label>
                     <select id="departamento_id" name="departamento_id" class="form-control">
-                        ${opcionesDepartamentos}
+                        ${opcionesDeptosComputadoras}
                     </select>
                 </div>
             `;
@@ -1076,3 +1194,40 @@ async function abrirModalFormulario(tipo, registro) {
 }
 
 
+// Manejar cambio en el selector de grabadoras
+document.addEventListener('change', function(e) {
+    if (e.target && e.target.id === 'Grabadora') {
+        const nuevaGrabadoraGroup = document.getElementById('nueva-grabadora-group');
+        if (e.target.value === '-- Nueva Grabadora --') {
+            nuevaGrabadoraGroup.style.display = 'block';
+            // Limpiar el campo de nueva grabadora
+            document.getElementById('nueva_grabadora').value = '';
+        } else {
+            nuevaGrabadoraGroup.style.display = 'none';
+            // Si selecciona una grabadora existente, limpiar el campo de nueva
+            document.getElementById('nueva_grabadora').value = '';
+        }
+    }
+});
+
+// Modificar el manejo del envío del formulario para procesar grabadoras
+document.getElementById('formulario-crud').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const datos = Object.fromEntries(formData.entries());
+    
+    // Procesar grabadora: si seleccionó "Nueva Grabadora", usar ese valor
+    if (datos.Grabadora === '-- Nueva Grabadora --' && datos.nueva_grabadora) {
+        datos.Grabadora = datos.nueva_grabadora;
+    }
+    
+    // Eliminar el campo temporal
+    delete datos.nueva_grabadora;
+    
+    if (registroEditando) {
+        actualizarRegistroServidor(tipoEditando, registroEditando.id, datos);
+    } else {
+        crearRegistroServidor(tipoEditando, datos);
+    }
+});
